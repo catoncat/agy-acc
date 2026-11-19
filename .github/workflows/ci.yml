@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  go-test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -v ./...
+      - name: Build
+        run: go build -o agy-acc .
+
+  validate-bar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate .bar with official Metrix.Bar builder
+        run: |
+          curl -fsS https://metrix.bar/dashboards/build.js -o /tmp/build.js
+          node /tmp/build.js --input ./dashboards --output ./dist/dashboards --id agy-acc --name "Antigravity Accounts"
+          cat ./dist/dashboards/index.json

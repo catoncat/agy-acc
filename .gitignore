@@ -1,0 +1,21 @@
+# Binaries & build artifacts
+/agy-acc
+/dist/
+*.exe
+*.test
+*.out
+
+# Runtime credentials, slots, and logs — NEVER commit
+slots.json
+slots.json.*
+*.log
+*.keychain
+*.keychain-db
+*.legacy.bak
+antigravity-oauth-token
+.agy-login.lock
+
+# OS & editor files
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,1887 @@
+<bar protocol-version="0"
+     widget="true"
+     category="ai"
+     version="1.0.0"
+     icon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTExLjUgMi4yQzExLjk1IDcuMDUgMTYuNDUgMTEuNTUgMjEuMyAxMkMxNi40NSAxMi40NSAxMS45NSAxNi45NSAxMS41IDIxLjhDMTEuMDUgMTYuOTUgNi41NSAxMi40NSAxLjcgMTJDNi41NSAxMS41NSAxMS4wNSA3LjA1IDExLjUgMi4yWiIgZmlsbD0iY3VycmVudENvbG9yIi8+CjxjaXJjbGUgY3g9IjE5LjIiIGN5PSI0LjgiIHI9IjEuOCIgZmlsbD0iY3VycmVudENvbG9yIi8+Cjwvc3ZnPg=="
+     description="Monitor multiple concurrent Antigravity CLI accounts (Gemini &amp; Claude/GPT quotas, pace markers, reset timers) with one-click launchers and native widgets."
+     license="MIT"
+     homepage="https://github.com/catoncat/agy-acc"
+     id="antigravity"
+     title="Antigravity"
+     refresh="10m"
+     material="glass">
+
+  <permissions>
+    <network origin="{{ inputs.helperUrl }}" />
+  </permissions>
+
+  <inputs>
+    <input name="helperUrl"
+           type="string"
+           label="Helper URL"
+           default="http://127.0.0.1:18991"
+           required="true"
+           help="Loopback address of the local agy-acc daemon (default http://127.0.0.1:18991).">
+      <locale lang="zh-Hans" label="助手服务地址" help="本地 agy-acc 后台守护进程地址（默认 http://127.0.0.1:18991）。" />
+      <locale lang="zh-Hant" label="助手服務位址" help="本機 agy-acc 背景守護行程位址（預設 http://127.0.0.1:18991）。" />
+      <locale lang="ja" label="ヘルパー URL" help="ローカル agy-acc デーモンのアドレス（既定: http://127.0.0.1:18991）。" />
+    </input>
+    <input name="trayMode"
+           type="select"
+           label="Menu Bar Display"
+           default="multi"
+           help="Choose how account quotas are summarized in the menu bar title.">
+      <locale lang="zh-Hans" label="菜单栏显示模式" help="选择菜单栏标题中各账号额度的展示方式。" />
+      <locale lang="zh-Hant" label="選單列顯示模式" help="選擇選單列標題中各帳號額度的顯示方式。" />
+      <locale lang="ja" label="メニューバー表示" help="メニューバーのタイトルにアカウント残量をどう表示するか選択します。" />
+      <option value="multi" label="Multi-slot (compact)">
+        <locale lang="zh-Hans" label="多槽位并排（紧凑）" />
+        <locale lang="zh-Hant" label="多槽位並排（精簡）" />
+        <locale lang="ja" label="複数スロット（コンパクト）" />
+      </option>
+      <option value="lowest" label="Tightest remaining">
+        <locale lang="zh-Hans" label="仅显示最低剩余额度" />
+        <locale lang="zh-Hant" label="僅顯示最低剩餘額度" />
+        <locale lang="ja" label="最小残量のみ表示" />
+      </option>
+      <option value="primary" label="Slot #1 (Gemini &amp; Claude)">
+        <locale lang="zh-Hans" label="仅显示 1 号槽（Gemini 与 Claude）" />
+        <locale lang="zh-Hant" label="僅顯示 1 號槽（Gemini 與 Claude）" />
+        <locale lang="ja" label="スロット #1 のみ（Gemini・Claude）" />
+      </option>
+    </input>
+    <input name="showTerminals"
+           type="select"
+           label="Rex Terminals Section"
+           default="auto"
+           help="Optional Rex terminal pane switcher. Auto hides this section when Rex is not installed.">
+      <locale lang="zh-Hans" label="Rex 终端面板" help="可选的 Rex 终端窗格管理。自动模式下未安装 Rex 时将自动隐藏。" />
+      <locale lang="zh-Hant" label="Rex 終端面板" help="選用的 Rex 終端窗格管理。自動模式下未安裝 Rex 時將自動隱藏。" />
+      <locale lang="ja" label="Rex ターミナル欄" help="任意の Rex ターミナル管理セクション。自動では Rex 未導入時に非表示になります。" />
+      <option value="auto" label="Auto (when Rex is detected)">
+        <locale lang="zh-Hans" label="自动（检测到 Rex 时显示）" />
+        <locale lang="zh-Hant" label="自動（偵測到 Rex 時顯示）" />
+        <locale lang="ja" label="自動（Rex 検出時のみ表示）" />
+      </option>
+      <option value="always" label="Always show">
+        <locale lang="zh-Hans" label="始终显示" />
+        <locale lang="zh-Hant" label="始終顯示" />
+        <locale lang="ja" label="常に表示" />
+      </option>
+      <option value="never" label="Hide">
+        <locale lang="zh-Hans" label="隐藏" />
+        <locale lang="zh-Hant" label="隱藏" />
+        <locale lang="ja" label="非表示" />
+      </option>
+    </input>
+  </inputs>
+
+  <docs><![CDATA[Connects to the local agy-acc helper daemon on 127.0.0.1:18991 (zero proxy, direct official Antigravity CLI OAuth).
+1. Install agy-acc from https://github.com/catoncat/agy-acc and start its background daemon with `agy-acc service install`.
+2. Slot #1 runs in your primary home directory via `agy`. Additional slots run concurrently in isolated `~/.agy-N` homes via `agy2`, `agy3`, etc. (sharing skills, MCP configs, git, and ssh).
+3. Click any account's command pill (`agy`, `agy2`, `agy3`) to copy its launcher command, or press Cmd+1..9.
+4. Add a small, medium, or large Metrix.Bar desktop widget and select Antigravity for glanceable quota cards.]]></docs>
+
+  <script apis="websocket clipboard"><![CDATA[
+// Antigravity multi-account quota monitor & slot launcher for Metrix.Bar.
+// Connects to local agy-acc daemon over loopback HTTP + WebSocket (no credentials leave the host).
+
+const h = (type, props, ...children) => ({
+  type,
+  ...(props && props.key !== undefined ? { key: String(props.key) } : {}),
+  props: props || {},
+  children: children.flat().filter(c => c !== null && c !== undefined && c !== false),
+});
+const TX = (text, props) => h("Text", props, String(text));
+
+const DEFAULT_HELPER_URL = "http://127.0.0.1:18991";
+const DEFAULT_RESUME_CMD = "agy -c";
+const W = 360;
+
+const K = {
+  muted: "textMuted",
+  hover: "surfaceHover",
+  press: "surfacePressed",
+  track: "border",
+};
+
+const svg = (paths, fill) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" ${
+    fill
+      ? 'fill="currentColor"'
+      : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+  }>${paths}</svg>`;
+
+const BRAND =
+  '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+  '<path d="M11.5 2.2C11.95 7.05 16.45 11.55 21.3 12C16.45 12.45 11.95 16.95 11.5 21.8C11.05 16.95 6.55 12.45 1.7 12C6.55 11.55 11.05 7.05 11.5 2.2Z" fill="currentColor"/>' +
+  '<circle cx="19.2" cy="4.8" r="1.8" fill="currentColor"/>' +
+  "</svg>";
+
+const ICON = {
+  mark: BRAND,
+  refresh: svg('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
+  alert: svg('<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>'),
+  terminal: svg('<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>'),
+  userPlus: svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/>'),
+  copy: svg('<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+};
+
+const Icon = (name, size, color, extra) =>
+  h("Icon", {
+    svg: ICON[name],
+    fontSize: size || 14,
+    width: size || 14,
+    height: size || 14,
+    textColor: color || K.muted,
+    shrink: 0,
+    ...extra,
+  });
+
+const Hairline = () => h("Box", { height: 1, fillWidth: true, background: K.track, shrink: 0 });
+
+// ---------------------------------------------------------------------------
+// Config & Formatting Helpers
+// ---------------------------------------------------------------------------
+
+let helperOrigin = DEFAULT_HELPER_URL;
+let trayMode = "multi";
+let showTerminalsPref = "auto";
+
+function applyEnvInputs(env) {
+  const inputs = (env && env.inputs) || {};
+  const rawUrl = typeof inputs.helperUrl === "string" ? inputs.helperUrl.trim() : "";
+  const nextOrigin = (rawUrl || DEFAULT_HELPER_URL).replace(/\/+$/, "");
+  if (nextOrigin !== helperOrigin) {
+    helperOrigin = nextOrigin;
+    if (workerActive) {
+      closeWS();
+      connectWS();
+    }
+  }
+  if (inputs.trayMode === "multi" || inputs.trayMode === "lowest" || inputs.trayMode === "primary") {
+    trayMode = inputs.trayMode;
+  }
+  if (inputs.showTerminals === "auto" || inputs.showTerminals === "always" || inputs.showTerminals === "never") {
+    showTerminalsPref = inputs.showTerminals;
+  }
+}
+
+const apiBase = () => helperOrigin + "/__agy";
+const wsURL = () => helperOrigin.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:") + "/__agy/ws";
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const pctShort = v => Math.round(clamp(Number(v) || 0, 0, 100)) + "%";
+
+function pctOneDecimalOrInt(v) {
+  const rem = clamp(Number(v) || 0, 0, 100);
+  if (rem >= 99.95) return "100%";
+  if (rem <= 0) return "0%";
+  return rem.toFixed(1) + "%";
+}
+
+// Green when ample, amber when <=30% remaining, red when <=10% remaining.
+const remColor = v => (v <= 10 ? "danger" : v <= 30 ? "warning" : "success");
+const widgetRemColor = v => (v <= 10 ? "error" : v <= 30 ? "warning" : "success");
+const pctTextColor = (rem, disabled) => {
+  if (disabled) return K.muted;
+  if (rem <= 10) return "danger";
+  if (rem <= 30) return "warning";
+  return "text";
+};
+
+function formatTier(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  const low = s.toLowerCase();
+  if (low.includes("ultra")) return "Ultra";
+  if (low.includes("pro")) return "Pro";
+  if (low.includes("enterprise")) return "Enterprise";
+  if (low.includes("standard") || low.includes("free")) return "Standard";
+  return s.replace(/[-_]+/g, " ").replace(/\btier\b/gi, "").trim() || s;
+}
+
+function formatGroupTitle(group) {
+  const key = String((group && (group.id || group.displayName)) || "").toLowerCase();
+  if (key.includes("gemini")) return "Gemini";
+  if (key.includes("claude") || key.includes("gpt")) return "Claude & GPT";
+  const cleaned = String((group && group.displayName) || "Quota")
+    .replace(/\bmodels?\b/gi, "")
+    .trim();
+  if (!cleaned) return "Quota";
+  return cleaned.toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+}
+
+function formatBucketLabel(bucket) {
+  if (bucket && bucket.label) return String(bucket.label);
+  const raw = String((bucket && bucket.displayName) || "").trim();
+  const low = raw.toLowerCase();
+  const win = String((bucket && bucket.window) || "").toLowerCase();
+  if (low.includes("weekly") || win === "7d" || win === "168h" || win === "weekly") return "Weekly";
+  if (low.includes("five hour") || low.includes("5 hour") || low.includes("5-hour") || win === "5h") {
+    return "5-hour";
+  }
+  if (low.includes("daily") || low.includes("24 hour") || win === "24h" || win === "1d") {
+    return "Daily";
+  }
+  const stripped = raw.replace(/\s*(limit\s+)?remaining$/i, "").trim();
+  return stripped || raw || "Limit";
+}
+
+function bucketSpanMs(bucket) {
+  const lbl = formatBucketLabel(bucket);
+  const win = String((bucket && bucket.window) || "").toLowerCase();
+  if (lbl === "Weekly" || win === "7d" || win === "168h" || win === "weekly") return 7 * 86400e3;
+  if (lbl === "5-hour" || win === "5h") return 5 * 3600e3;
+  if (lbl === "Daily" || win === "24h" || win === "1d") return 24 * 3600e3;
+  return 0;
+}
+
+// Returns the expected remaining percentage based on time left in the quota window (0..100),
+// so a bar shorter than its pace tick means quota is burning faster than the refill cadence.
+function bucketPaceRemainingPct(bucket) {
+  if (!bucket || bucket.missing || bucket.disabled) return null;
+  if (bucket.remainingPercent >= 99.95) return null;
+  const span = bucketSpanMs(bucket);
+  if (!span || !Number.isFinite(bucket.resetAt)) return null;
+  const leftMs = bucket.resetAt - Date.now();
+  if (leftMs <= 0 || leftMs >= span) return null;
+  return clamp((leftMs / span) * 100, 2, 98);
+}
+
+function parseResetMs(raw) {
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+    return raw < 1e11 ? raw * 1000 : raw;
+  }
+  if (typeof raw === "string" && raw.trim()) {
+    const asNum = Number(raw);
+    if (Number.isFinite(asNum) && asNum > 0) return asNum < 1e11 ? asNum * 1000 : asNum;
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return null;
+}
+
+function formatCompactReset(bucket) {
+  if (!bucket || bucket.missing) return "";
+  if (bucket.disabled) return "Off";
+  const rem = bucket.remainingPercent;
+  if (rem >= 99.95) return "";
+  if (Number.isFinite(bucket.resetAt) && bucket.resetAt > Date.now()) {
+    const totalMin = Math.max(0, Math.floor((bucket.resetAt - Date.now()) / 60000));
+    const hrs = Math.floor(totalMin / 60);
+    const mins = totalMin % 60;
+    if (hrs >= 24) {
+      const days = Math.floor(hrs / 24);
+      const remHrs = hrs % 24;
+      return remHrs > 0 ? days + "d " + remHrs + "h" : days + "d";
+    }
+    if (hrs >= 10) return hrs + "h";
+    if (hrs >= 1) return hrs + "h " + mins + "m";
+    return Math.max(1, mins) + "m";
+  }
+  return rem <= 0 ? "0m" : "";
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const hhmm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+function formatWidgetReset(ts) {
+  if (!Number.isFinite(ts) || ts <= Date.now()) return "";
+  const d = new Date(ts);
+  return "Resets " + MONTHS[d.getMonth()] + " " + d.getDate() + ", " + hhmm(d);
+}
+
+function normalizeColumnBuckets(colId, rawBuckets) {
+  const list = Array.isArray(rawBuckets) ? rawBuckets : [];
+  let weekly = null;
+  let fiveHour = null;
+  const extras = [];
+
+  for (const b of list) {
+    const lbl = formatBucketLabel(b);
+    if (lbl === "Weekly" && !weekly) {
+      weekly = b;
+    } else if (lbl === "5-hour" && !fiveHour) {
+      fiveHour = b;
+    } else {
+      extras.push(b);
+    }
+  }
+
+  return [
+    weekly || { bucketId: colId + "-weekly-pending", label: "Weekly", missing: true },
+    fiveHour || { bucketId: colId + "-5h-pending", label: "5-hour", missing: true },
+    ...extras,
+  ];
+}
+
+function normalizeAccountMatrix(acc) {
+  const groups = (acc && acc.groups) || [];
+  let geminiGroup = null;
+  let claudeGroup = null;
+
+  for (const g of groups) {
+    const title = formatGroupTitle(g);
+    if (title === "Gemini" && !geminiGroup) {
+      geminiGroup = g;
+    } else if (title === "Claude & GPT" && !claudeGroup) {
+      claudeGroup = g;
+    }
+  }
+
+  return [
+    {
+      id: "gemini",
+      title: "Gemini",
+      description: (geminiGroup && geminiGroup.description) || "Gemini Pro, Gemini Flash",
+      buckets: normalizeColumnBuckets("gemini", geminiGroup && geminiGroup.buckets),
+    },
+    {
+      id: "claude",
+      title: "Claude & GPT",
+      description: (claudeGroup && claudeGroup.description) || "Claude Opus, Claude Sonnet, GPT",
+      buckets: normalizeColumnBuckets("claude", claudeGroup && claudeGroup.buckets),
+    },
+  ];
+}
+
+function groupTag(group) {
+  const key = String((group && (group.id || group.displayName)) || "").toLowerCase();
+  if (key.includes("gemini")) return "G";
+  if (key.includes("claude") || key.includes("gpt")) return "C";
+  const clean = String((group && group.displayName) || "Q").trim();
+  return (clean.charAt(0) || "Q").toUpperCase();
+}
+
+function groupMinRemaining(group) {
+  const buckets = ((group && group.buckets) || []).filter(
+    b => !b.disabled && !b.missing && Number.isFinite(b.remainingPercent)
+  );
+  if (!buckets.length) return null;
+  return buckets.reduce((min, b) => Math.min(min, b.remainingPercent), 100);
+}
+
+function accountGroupMin(acc, groupTitle) {
+  if (!acc || !Array.isArray(acc.groups)) return null;
+  const g = acc.groups.find(x => formatGroupTitle(x) === groupTitle);
+  return g ? groupMinRemaining(g) : null;
+}
+
+function accountLowestBucket(acc) {
+  if (!acc || !Array.isArray(acc.groups)) return null;
+  let best = null;
+  for (const g of acc.groups) {
+    const gTitle = formatGroupTitle(g);
+    for (const b of g.buckets || []) {
+      if (b.disabled || b.missing || !Number.isFinite(b.remainingPercent)) continue;
+      if (!best || b.remainingPercent < best.remainingPercent) {
+        best = { ...b, groupTitle: gTitle, groupTag: groupTag(g), slot: acc.slot, email: acc.email };
+      }
+    }
+  }
+  return best;
+}
+
+function basenamePath(p) {
+  const clean = String(p || "").replace(/\/+$/, "");
+  if (!clean) return "";
+  const idx = clean.lastIndexOf("/");
+  return idx >= 0 ? clean.slice(idx + 1) : clean;
+}
+
+function disambiguatePanes(panes) {
+  const totals = new Map();
+  for (const p of panes) {
+    totals.set(p.project, (totals.get(p.project) || 0) + 1);
+  }
+  const seen = new Map();
+  return panes.map(p => {
+    const total = totals.get(p.project) || 1;
+    if (total <= 1) return { ...p, displayProject: p.project };
+    const idx = (seen.get(p.project) || 0) + 1;
+    seen.set(p.project, idx);
+    return { ...p, displayProject: p.project + " · " + idx };
+  });
+}
+
+function defaultCmdForSlot(slot) {
+  return slot <= 1 ? "agy" : "agy" + slot;
+}
+
+function defaultResumeForSlot(slot) {
+  return slot <= 1 ? "agy -c" : "agy" + slot + " -c";
+}
+
+function normalizeCmdDisplay(rawCmd, slot) {
+  const s = typeof rawCmd === "string" ? rawCmd.trim() : "";
+  if (!s || s === "agyx" || s === "agyx1") return "agy";
+  if (/^agyx(\d+)$/.test(s)) return "agy" + s.slice(4);
+  return s || defaultCmdForSlot(slot);
+}
+
+function normalizeStatus(raw) {
+  if (!raw || typeof raw !== "object") throw new Error("Invalid response from agy-acc helper.");
+  const rawAccounts = Array.isArray(raw.accounts) ? raw.accounts : [];
+  let activeId = raw.activeId !== undefined && raw.activeId !== null ? String(raw.activeId) : "";
+
+  const rawPanes = Array.isArray(raw.rexPanes) ? raw.rexPanes : [];
+  const rexPanes = rawPanes
+    .filter(p => p && typeof p === "object")
+    .map(p => {
+      const cwd = String(p.cwd || "");
+      const sessionLabel = String(p.sessionLabel || p.session_label || "");
+      const rawProject = String(p.project || "").trim();
+      const rawSlot = p.accountSlot !== undefined ? p.accountSlot : p.account_slot;
+      const accountSlot =
+        Number.isFinite(Number(rawSlot)) && Number(rawSlot) > 0 ? Number(rawSlot) : 0;
+      return {
+        sessionId: String(p.sessionId || p.session_id || ""),
+        sessionLabel,
+        blockId: String(p.blockId || p.block_id || ""),
+        pid: Number(p.pid) || 0,
+        cwd,
+        project: rawProject || basenamePath(cwd) || sessionLabel || "terminal",
+        busy: Boolean(p.busy),
+        busyReason: String(p.busyReason || p.busy_reason || ""),
+        accountSlot,
+      };
+    });
+
+  const paneCountBySlot = new Map();
+  for (const p of rexPanes) {
+    if (p.accountSlot > 0) {
+      paneCountBySlot.set(p.accountSlot, (paneCountBySlot.get(p.accountSlot) || 0) + 1);
+    }
+  }
+
+  const accounts = rawAccounts.map((a, idx) => {
+    const slot =
+      Number.isFinite(Number(a && a.slot)) && Number(a.slot) > 0 ? Number(a.slot) : idx + 1;
+    const id =
+      a && a.id !== undefined && a.id !== null && String(a.id) !== ""
+        ? String(a.id)
+        : String(slot);
+    if (!activeId && a && a.active) activeId = id;
+    const rawGroups = Array.isArray(a && a.groups) ? a.groups : [];
+    const groups = rawGroups.map((g, gIdx) => {
+      const rawBuckets = Array.isArray(g && g.buckets) ? g.buckets : [];
+      const buckets = rawBuckets.map((b, bIdx) => {
+        let rem = 0;
+        if (Number.isFinite(Number(b && b.remainingPercent))) {
+          rem = clamp(Number(b.remainingPercent), 0, 100);
+        } else if (Number.isFinite(Number(b && b.remainingFraction))) {
+          rem = clamp(Math.round(Number(b.remainingFraction) * 10000) / 100, 0, 100);
+        } else if (Number.isFinite(Number(b && b.remaining_fraction))) {
+          rem = clamp(Math.round(Number(b.remaining_fraction) * 10000) / 100, 0, 100);
+        }
+        return {
+          bucketId: String((b && (b.bucketId || b.bucket_id)) || "b" + bIdx),
+          displayName: String((b && (b.displayName || b.display_name)) || "Limit Remaining"),
+          window: String((b && b.window) || ""),
+          remainingPercent: rem,
+          usedPercent: clamp(Math.round((100 - rem) * 100) / 100, 0, 100),
+          resetAt: parseResetMs(
+            b && (b.resetAt !== undefined ? b.resetAt : b.resetTime || b.reset_time)
+          ),
+          disabled: Boolean(b && b.disabled),
+        };
+      });
+      return {
+        id: String((g && g.id) || "g" + gIdx),
+        displayName: String((g && (g.displayName || g.display_name)) || "MODELS"),
+        description: String((g && g.description) || ""),
+        buckets,
+      };
+    });
+    const command = normalizeCmdDisplay(a && a.command, slot);
+    const resumeCommand =
+      typeof (a && a.resumeCommand) === "string" && a.resumeCommand.trim()
+        ? a.resumeCommand.trim().replace(/^agyx(\d*)/, "agy$1")
+        : defaultResumeForSlot(slot);
+    const livePanes = Number.isFinite(Number(a && a.livePanes))
+      ? Number(a.livePanes)
+      : paneCountBySlot.get(slot) || 0;
+
+    return {
+      id,
+      slot,
+      email: typeof (a && a.email) === "string" ? a.email : "",
+      label:
+        typeof (a && a.label) === "string" && a.label.trim()
+          ? a.label.trim()
+          : "Account " + slot,
+      tier: formatTier(a && (a.tier || a.userTier)),
+      active: false,
+      live: a && a.live !== undefined ? Boolean(a.live) : true,
+      isolated: Boolean(a && a.isolated) || slot >= 2,
+      command,
+      resumeCommand,
+      livePanes,
+      authError: typeof (a && a.authError) === "string" ? a.authError : "",
+      quotaUpdatedAt: Number(a && a.quotaUpdatedAt) || 0,
+      groups,
+    };
+  });
+
+  accounts.sort((a, b) => a.slot - b.slot);
+
+  if (!activeId && accounts.length > 0) activeId = accounts[0].id;
+  for (const acc of accounts) {
+    acc.active = acc.id === activeId;
+    if (acc.active) acc.live = true;
+  }
+
+  return {
+    version: typeof raw.version === "string" ? raw.version : "",
+    mode: typeof raw.mode === "string" && raw.mode ? raw.mode : accounts.length >= 2 ? "dual" : "keychain",
+    resumeHint: typeof raw.resumeHint === "string" && raw.resumeHint.trim() ? raw.resumeHint.trim() : DEFAULT_RESUME_CMD,
+    autoReloadRex: Boolean(raw.autoReloadRex),
+    rexAvailable: raw.rexAvailable !== undefined ? Boolean(raw.rexAvailable) : rexPanes.length > 0,
+    rexPanes,
+    activeId,
+    updatedAt: Number(raw.updatedAt) || Date.now(),
+    accounts,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// State & Networking
+// ---------------------------------------------------------------------------
+
+let data = null;
+let lastTrayTitle = "";
+let error = "";
+let loading = false;
+let loadedAt = 0;
+let inflight = null;
+let reloadingBlock = "";
+let confirmForceBlock = "";
+let confirmForceTimer = null;
+
+let workerActive = false;
+let ws = null;
+let wsTimer = null;
+let wsDelay = 1500;
+
+function clearConfirmForce() {
+  if (confirmForceTimer !== null) {
+    clearTimeout(confirmForceTimer);
+    confirmForceTimer = null;
+  }
+  confirmForceBlock = "";
+}
+
+function shouldShowTerminals() {
+  if (!data) return false;
+  if (showTerminalsPref === "never") return false;
+  if (showTerminalsPref === "always") return true;
+  return Boolean(data.rexAvailable || (data.rexPanes && data.rexPanes.length > 0));
+}
+
+function computeTrayTitle() {
+  if (!data || !data.accounts.length) {
+    return data && data.accounts.length === 0 ? "AGY · Setup" : "";
+  }
+  if (trayMode === "lowest") {
+    let tightest = null;
+    for (const acc of data.accounts) {
+      const b = accountLowestBucket(acc);
+      if (b && (!tightest || b.remainingPercent < tightest.remainingPercent)) {
+        tightest = b;
+      }
+    }
+    if (tightest) {
+      return "#" + tightest.slot + " " + tightest.groupTag + " " + pctShort(tightest.remainingPercent);
+    }
+  }
+  if (trayMode === "primary" || data.accounts.length === 1) {
+    const acc = data.accounts[0];
+    const parts = [];
+    for (const g of acc.groups) {
+      const minRem = groupMinRemaining(g);
+      if (minRem !== null) parts.push(groupTag(g) + " " + pctShort(minRem));
+    }
+    return parts.length ? parts.join(" · ") : "#" + acc.slot;
+  }
+
+  // Multi-slot compact: show up to 3 slots cleanly
+  const maxSlots = data.accounts.length <= 3 ? data.accounts.length : 3;
+  const summaries = data.accounts.slice(0, maxSlots).map(acc => {
+    const gMin = accountGroupMin(acc, "Gemini");
+    if (gMin !== null) return "#" + acc.slot + " " + pctShort(gMin);
+    return "#" + acc.slot;
+  });
+  return summaries.join(" · ");
+}
+
+function accountSummaryInline(acc) {
+  if (!acc || !acc.groups.length) return acc && acc.authError ? "Auth" : "—";
+  const parts = [];
+  for (const g of acc.groups) {
+    const minRem = groupMinRemaining(g);
+    if (minRem !== null) parts.push(groupTag(g) + " " + pctShort(minRem));
+  }
+  return parts.length ? parts.join(" · ") : "Ready";
+}
+
+function applyPayload(raw) {
+  const next = normalizeStatus(raw);
+  data = next;
+  if (confirmForceBlock && !next.rexPanes.some(p => p.blockId === confirmForceBlock && p.busy)) {
+    clearConfirmForce();
+  }
+  const computed = computeTrayTitle();
+  if (computed) lastTrayTitle = computed;
+}
+
+async function fetchStatus(forceUpstream) {
+  const base = apiBase();
+  const url = forceUpstream ? base + "/refresh" : base + "/status";
+  const method = forceUpstream ? "POST" : "GET";
+  let res;
+  try {
+    res = await fetch(url, { method, headers: { Accept: "application/json" } });
+  } catch (_) {
+    throw new Error(
+      "Cannot reach agy-acc helper at " + helperOrigin + ". Run `agy-acc service install` in terminal."
+    );
+  }
+
+  if (forceUpstream && res.status === 404) {
+    res = await fetch(base + "/status?refresh=1", { headers: { Accept: "application/json" } });
+  }
+
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = "Helper HTTP " + res.status;
+    try {
+      const parsedErr = JSON.parse(text);
+      if (parsedErr && parsedErr.error) msg = String(parsedErr.error);
+    } catch (_) {}
+    throw new Error(msg);
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (_) {
+    throw new Error("Helper returned invalid JSON.");
+  }
+  applyPayload(parsed);
+}
+
+function refresh(forceUpstream) {
+  if (inflight) return inflight;
+  loading = true;
+  $metrix.invalidate();
+  inflight = fetchStatus(Boolean(forceUpstream))
+    .then(() => {
+      error = "";
+      loadedAt = Date.now();
+    })
+    .catch(e => {
+      error = String((e && e.message) || e);
+    })
+    .finally(() => {
+      inflight = null;
+      loading = false;
+      $metrix.invalidate();
+    });
+  return inflight;
+}
+
+const launchRefresh = () => {
+  void refresh(true);
+};
+
+async function postJSON(endpoint, bodyObj) {
+  const res = await fetch(apiBase() + endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(bodyObj || {}),
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = "HTTP " + res.status;
+    try {
+      const j = JSON.parse(text);
+      if (j && j.error) msg = String(j.error);
+    } catch (_) {}
+    throw new Error(msg);
+  }
+  const parsed = JSON.parse(text);
+  applyPayload(parsed);
+  error = "";
+  loadedAt = Date.now();
+  return parsed;
+}
+
+function reloadSinglePane(pane, force, targetSlotOverride) {
+  if (!pane || !pane.blockId || !data || reloadingBlock) return;
+  clearConfirmForce();
+  reloadingBlock = pane.blockId;
+  $metrix.invalidate();
+
+  const label = pane.displayProject || pane.project || "pane";
+  const targetSlot = Number(targetSlotOverride) > 0 ? Number(targetSlotOverride) : 0;
+  const effectiveSlot = targetSlot || pane.accountSlot || 1;
+  const cmdHint =
+    targetSlot && pane.accountSlot && targetSlot !== pane.accountSlot
+      ? defaultCmdForSlot(targetSlot)
+      : defaultResumeForSlot(effectiveSlot);
+
+  const payload = { blockId: pane.blockId, force: Boolean(force) };
+  if (targetSlot > 0) payload.targetSlot = targetSlot;
+
+  void postJSON("/reload-rex", payload)
+    .then(res => {
+      const count = Number(res && res.reloadedPanes) || 0;
+      const skipped = Number(res && res.skippedBusy) || 0;
+      const msg =
+        count > 0
+          ? targetSlot && pane.accountSlot && targetSlot !== pane.accountSlot
+            ? "Moved " + label + " to #" + targetSlot + " (" + cmdHint + ")"
+            : "Restarted " + label + " via " + cmdHint
+          : skipped > 0
+          ? label + " is working — click Working twice to force restart"
+          : "No active agy process in " + label;
+      try {
+        $metrix.toast(msg);
+      } catch (_) {}
+    })
+    .catch(e => {
+      error = "Pane action failed: " + String((e && e.message) || e);
+      try {
+        $metrix.toast(error);
+      } catch (_) {}
+    })
+    .finally(() => {
+      reloadingBlock = "";
+      $metrix.invalidate();
+    });
+}
+
+function nextSlotNumber(currentSlot) {
+  if (!data || data.accounts.length < 2) return currentSlot || 1;
+  const slots = data.accounts.map(a => a.slot).filter(s => s > 0);
+  if (slots.length < 2) return currentSlot || 1;
+  const idx = slots.indexOf(currentSlot);
+  return idx >= 0 ? slots[(idx + 1) % slots.length] : slots[0];
+}
+
+function cycleIdlePaneSlot(pane) {
+  if (!pane || pane.busy || !data || data.accounts.length < 2 || reloadingBlock) return;
+  reloadSinglePane(pane, false, nextSlotNumber(pane.accountSlot));
+}
+
+function reloadAllIdle() {
+  if (!data || reloadingBlock) return;
+  clearConfirmForce();
+  reloadingBlock = "__idle__";
+  $metrix.invalidate();
+
+  void postJSON("/reload-rex", { force: false })
+    .then(res => {
+      const count = Number(res && res.reloadedPanes) || 0;
+      const skipped = Number(res && res.skippedBusy) || 0;
+      const msg =
+        count > 0 && skipped > 0
+          ? "Restarted " + count + " idle pane(s) · Skipped " + skipped + " working"
+          : count > 0
+          ? "Restarted " + count + " idle pane(s)"
+          : skipped > 0
+          ? "All " + skipped + " Rex pane(s) are working"
+          : "No idle Rex panes to restart";
+      try {
+        $metrix.toast(msg);
+      } catch (_) {}
+    })
+    .catch(e => {
+      error = "Idle restart failed: " + String((e && e.message) || e);
+      try {
+        $metrix.toast(error);
+      } catch (_) {}
+    })
+    .finally(() => {
+      reloadingBlock = "";
+      $metrix.invalidate();
+    });
+}
+
+function handleBusyPaneClick(pane) {
+  if (!pane || !pane.blockId || reloadingBlock) return;
+  if (confirmForceBlock === pane.blockId) {
+    clearConfirmForce();
+    reloadSinglePane(pane, true, 0);
+    return;
+  }
+  clearConfirmForce();
+  confirmForceBlock = pane.blockId;
+  confirmForceTimer = setTimeout(() => {
+    confirmForceTimer = null;
+    if (confirmForceBlock === pane.blockId) {
+      confirmForceBlock = "";
+      $metrix.invalidate();
+    }
+  }, 3000);
+  if (confirmForceTimer && typeof confirmForceTimer.unref === "function") {
+    confirmForceTimer.unref();
+  }
+  $metrix.invalidate();
+}
+
+function copyCommand(cmd, note) {
+  void (async () => {
+    try {
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard && navigator.clipboard.write) {
+        await navigator.clipboard.write([
+          new ClipboardItem({ "text/plain": new Blob([cmd], { type: "text/plain" }) }),
+        ]);
+        $metrix.toast(note || "Copied: " + cmd);
+      }
+    } catch (_) {}
+  })();
+}
+
+// ---------------------------------------------------------------------------
+// Realtime WebSocket (active live Worker only)
+// ---------------------------------------------------------------------------
+
+function clearWSTimer() {
+  if (wsTimer !== null) {
+    clearTimeout(wsTimer);
+    wsTimer = null;
+  }
+}
+
+function scheduleWSReconnect() {
+  if (!workerActive || wsTimer !== null) return;
+  const wait = wsDelay;
+  wsDelay = Math.min(30000, Math.round(wsDelay * 1.8));
+  wsTimer = setTimeout(() => {
+    wsTimer = null;
+    connectWS();
+  }, wait);
+  if (wsTimer && typeof wsTimer.unref === "function") wsTimer.unref();
+}
+
+function connectWS() {
+  if (!workerActive || ws || typeof WebSocket === "undefined") return;
+  clearWSTimer();
+  let sock;
+  try {
+    sock = new WebSocket(wsURL());
+  } catch (_) {
+    scheduleWSReconnect();
+    return;
+  }
+  ws = sock;
+  sock.onopen = () => {
+    wsDelay = 1500;
+  };
+  sock.onmessage = ev => {
+    if (!ev || typeof ev.data !== "string") return;
+    try {
+      const parsed = JSON.parse(ev.data);
+      applyPayload(parsed);
+      error = "";
+      loadedAt = Date.now();
+      $metrix.invalidate();
+    } catch (_) {}
+  };
+  sock.onerror = () => {};
+  sock.onclose = () => {
+    if (ws === sock) ws = null;
+    scheduleWSReconnect();
+  };
+}
+
+function closeWS() {
+  clearWSTimer();
+  const sock = ws;
+  ws = null;
+  if (sock) {
+    sock.onopen = null;
+    sock.onmessage = null;
+    sock.onerror = null;
+    sock.onclose = null;
+    try {
+      sock.close(1000, "stop");
+    } catch (_) {}
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Panel Components
+// ---------------------------------------------------------------------------
+
+const bone = (w, hgt, extra) =>
+  h("Box", { width: w, height: hgt, radius: 4, background: K.hover, shrink: 0, ...extra });
+
+function IconButton(name, label, onClick, busy) {
+  return h(
+    "Column",
+    {
+      width: 26,
+      height: 26,
+      center: true,
+      radius: 6,
+      shrink: 0,
+      label,
+      tooltip: label,
+      cursor: "pointer",
+      hover: { background: K.hover },
+      pressed: { background: K.press },
+      onClick,
+    },
+    Icon(
+      name,
+      14,
+      K.muted,
+      busy
+        ? {
+            keyframes: {
+              duration: 900,
+              repeat: -1,
+              ease: "linear",
+              frames: [
+                { at: 0, rotate: 0 },
+                { at: 1, rotate: 360 },
+              ],
+            },
+          }
+        : null
+    )
+  );
+}
+
+function Header() {
+  const count = data && data.accounts ? data.accounts.length : 0;
+  const spinning = loading || Boolean(reloadingBlock);
+  return h(
+    "Row",
+    { gap: 7, padding: [10, 10, 8, 16], alignItems: "center", fillWidth: true, shrink: 0 },
+    Icon("mark", 15, "text"),
+    TX("Antigravity", { fontSize: 13.5, fontWeight: 600, textColor: "text", singleLine: true }),
+    count > 0
+      ? TX(count === 1 ? "1 slot" : count + " slots", {
+          fontSize: 10.5,
+          fontWeight: 500,
+          textColor: K.muted,
+          background: K.hover,
+          radius: 4,
+          padding: [1, 6],
+          fontFeatures: "tnum",
+          singleLine: true,
+        })
+      : null,
+    h("Spacer"),
+    IconButton("refresh", "Refresh quotas (Cmd+R)", launchRefresh, spinning)
+  );
+}
+
+function TierPill(tier) {
+  if (!tier) return null;
+  const isUltra = tier.toLowerCase() === "ultra";
+  return TX(tier, {
+    fontSize: 9.5,
+    fontWeight: 600,
+    textColor: isUltra ? "accentText" : K.muted,
+    background: isUltra ? "accent" : K.hover,
+    radius: 4,
+    padding: [1, 5],
+    singleLine: true,
+    shrink: 0,
+  });
+}
+
+function MiniBucketBar(bucket, keyPrefix) {
+  const label = formatBucketLabel(bucket);
+
+  if (bucket.missing) {
+    return h(
+      "Column",
+      { key: keyPrefix, gap: 4, fillWidth: true, tooltip: label + " · Pending initial fetch" },
+      h(
+        "Row",
+        { alignItems: "center", fillWidth: true, gap: 4 },
+        TX(label, { fontSize: 11, textColor: K.muted, singleLine: true }),
+        h("Spacer"),
+        TX("—", { fontSize: 11, fontWeight: 500, textColor: K.muted, fontFeatures: "tnum", singleLine: true })
+      ),
+      h("Box", { height: 5, radius: 2.5, background: K.track, fillWidth: true })
+    );
+  }
+
+  const rem = bucket.remainingPercent;
+  const resetText = formatCompactReset(bucket);
+  const barColor = bucket.disabled ? K.muted : remColor(rem);
+  const fillPct = bucket.disabled || rem <= 0 ? 0 : clamp(Math.max(rem, 2), 0, 100);
+  const pacePct = bucketPaceRemainingPct(bucket);
+  const burningFast = pacePct !== null && rem + 5 < pacePct;
+
+  const hasActiveReset =
+    !bucket.disabled && rem < 99.95 && Number.isFinite(bucket.resetAt) && bucket.resetAt > Date.now();
+  const paceNote =
+    pacePct !== null
+      ? burningFast
+        ? " · Burning ahead of refill pace"
+        : " · On refill pace"
+      : "";
+  const tip = hasActiveReset
+    ? label + " · " + pctOneDecimalOrInt(rem) + " left · Resets " + new Date(bucket.resetAt).toLocaleString() + paceNote
+    : label + " · " + pctOneDecimalOrInt(rem) + (bucket.disabled ? " (Disabled)" : " available");
+
+  return h(
+    "Column",
+    { key: keyPrefix, gap: 4, fillWidth: true, tooltip: tip },
+    h(
+      "Row",
+      { alignItems: "center", fillWidth: true, gap: 5 },
+      TX(label, { fontSize: 11, textColor: K.muted, singleLine: true }),
+      h("Spacer"),
+      resetText
+        ? TX(resetText, {
+            fontSize: 10.5,
+            textColor: K.muted,
+            fontFeatures: "tnum",
+            singleLine: true,
+          })
+        : null,
+      TX(pctOneDecimalOrInt(rem), {
+        fontSize: 11,
+        fontWeight: 600,
+        fontFeatures: "tnum",
+        textColor: pctTextColor(rem, bucket.disabled),
+        contentTransition: { numeric: true },
+        singleLine: true,
+      })
+    ),
+    h(
+      "Box",
+      { height: 5, radius: 2.5, background: K.track, fillWidth: true },
+      fillPct > 0
+        ? h("Box", {
+            absolute: true,
+            top: 0,
+            left: 0,
+            height: 5,
+            radius: 2.5,
+            widthPercent: fillPct,
+            background: barColor,
+          })
+        : null,
+      pacePct !== null
+        ? h("Box", {
+            absolute: true,
+            top: -1.5,
+            leftPercent: pacePct,
+            width: 1.5,
+            height: 8,
+            radius: 0.75,
+            background: "text",
+            opacity: 0.42,
+          })
+        : null
+    )
+  );
+}
+
+function MiniGroupColumn(col, keyPrefix) {
+  return h(
+    "Column",
+    {
+      key: keyPrefix,
+      width: 154,
+      grow: 1,
+      shrink: 1,
+      minWidth: 0,
+      gap: 6,
+      tooltip: col.description || undefined,
+    },
+    TX(col.title, {
+      fontSize: 11,
+      fontWeight: 600,
+      textColor: "text",
+      opacity: 0.84,
+      singleLine: true,
+    }),
+    h(
+      "Column",
+      { gap: 7, fillWidth: true },
+      col.buckets.map((b, idx) => MiniBucketBar(b, keyPrefix + "-b-" + (b.bucketId || idx)))
+    )
+  );
+}
+
+function LiveDot(isLive, hasAuthError) {
+  const tone = hasAuthError ? "danger" : isLive ? "success" : K.muted;
+  return h(
+    "Box",
+    {
+      width: 11,
+      height: 11,
+      radius: 5.5,
+      border: [1.5, tone],
+      center: true,
+      shrink: 0,
+    },
+    isLive || hasAuthError
+      ? h("Box", { width: 5, height: 5, radius: 2.5, background: tone })
+      : null
+  );
+}
+
+function AccountBlock(acc, totalAccounts) {
+  const columns = normalizeAccountMatrix(acc);
+  const identity = acc.email || acc.label;
+  const cmd = acc.command || defaultCmdForSlot(acc.slot);
+  const isLive = Boolean(acc.live);
+
+  let rightAction = null;
+  if (totalAccounts <= 1) {
+    rightAction = h(
+      "Column",
+      {
+        height: 22,
+        padding: [0, 8],
+        center: true,
+        radius: 5,
+        background: K.hover,
+        hover: { background: K.press },
+        pressed: { background: K.press },
+        cursor: "pointer",
+        shrink: 0,
+        tooltip: 'Copy "agy-acc add" to configure another isolated account',
+        label: "Add account",
+        onClick: () => copyCommand("agy-acc add"),
+      },
+      TX("+ Add", { fontSize: 11, fontWeight: 500, textColor: "text", singleLine: true })
+    );
+  } else {
+    const pillTip =
+      'Click to copy "' +
+      cmd +
+      '" (Slot #' +
+      acc.slot +
+      (acc.isolated ? " isolated Keychain" : " primary Keychain") +
+      ")";
+    rightAction = h(
+      "Row",
+      {
+        key: "cmd-pill-" + acc.id,
+        height: 21,
+        padding: [0, 7],
+        alignItems: "center",
+        gap: 4,
+        radius: 5,
+        background: K.hover,
+        hover: { background: K.press },
+        pressed: { background: K.press },
+        cursor: "pointer",
+        shrink: 0,
+        label: "Copy " + cmd,
+        tooltip: pillTip,
+        onClick: () => copyCommand(cmd, "Copied: " + cmd + " (Slot #" + acc.slot + ")"),
+      },
+      Icon("terminal", 10, K.muted),
+      TX(cmd, {
+        fontSize: 11,
+        fontWeight: 500,
+        textColor: "text",
+        fontFeatures: "tnum",
+        singleLine: true,
+      })
+    );
+  }
+
+  return h(
+    "Column",
+    { key: "acc-block-" + acc.id, gap: 9, fillWidth: true },
+    h(
+      "Row",
+      { height: 22, alignItems: "center", gap: 6, fillWidth: true },
+      h(
+        "Row",
+        {
+          alignItems: "center",
+          gap: 6,
+          grow: 1,
+          shrink: 1,
+          minWidth: 0,
+          tooltip:
+            "#" +
+            acc.slot +
+            " " +
+            identity +
+            (acc.tier ? " (" + acc.tier + ")" : "") +
+            " · Launch via `" +
+            cmd +
+            "`" +
+            (acc.livePanes > 0 ? " · " + acc.livePanes + " active terminal(s)" : ""),
+        },
+        LiveDot(isLive, Boolean(acc.authError)),
+        TX("#" + acc.slot, {
+          fontSize: 11,
+          fontWeight: 600,
+          textColor: acc.authError ? "danger" : isLive ? "success" : K.muted,
+          fontFeatures: "tnum",
+          singleLine: true,
+          shrink: 0,
+        }),
+        TX(identity, {
+          fontSize: 12,
+          fontWeight: 600,
+          textColor: "text",
+          singleLine: true,
+          shrink: 1,
+          minWidth: 0,
+        }),
+        TierPill(acc.tier)
+      ),
+      rightAction
+    ),
+    acc.authError
+      ? h(
+          "Row",
+          {
+            gap: 6,
+            padding: [6, 8],
+            radius: 6,
+            background: K.hover,
+            alignItems: "center",
+            fillWidth: true,
+          },
+          Icon("alert", 12, "danger"),
+          TX(acc.authError, {
+            fontSize: 11,
+            textColor: "danger",
+            grow: 1,
+            shrink: 1,
+            minWidth: 0,
+            lineHeight: 1.3,
+          })
+        )
+      : null,
+    h(
+      "Row",
+      { gap: 18, alignItems: "start", fillWidth: true },
+      columns.map(col => MiniGroupColumn(col, "col-" + acc.id + "-" + col.id))
+    )
+  );
+}
+
+function TerminalPaneRow(pane, idx) {
+  const effectiveSlot = pane.accountSlot || 1;
+  const resumeCmd = defaultResumeForSlot(effectiveSlot);
+  const canSwitchSlot = !pane.busy && data && data.accounts.length >= 2 && !reloadingBlock;
+  const targetNextSlot = nextSlotNumber(effectiveSlot);
+
+  const isReloadingThis =
+    reloadingBlock === pane.blockId || (!pane.busy && reloadingBlock === "__idle__");
+  const isConfirming = pane.busy && confirmForceBlock === pane.blockId;
+
+  const rowTipParts = [];
+  if (pane.sessionLabel && pane.sessionLabel !== pane.project) rowTipParts.push(pane.sessionLabel);
+  if (pane.cwd) rowTipParts.push(pane.cwd);
+  rowTipParts.push("Slot #" + effectiveSlot + " (" + defaultCmdForSlot(effectiveSlot) + ")");
+  rowTipParts.push(pane.busy ? (pane.busyReason ? "Working: " + pane.busyReason : "Working") : "Idle · Ready");
+
+  const slotBadge =
+    pane.accountSlot > 0
+      ? h(
+          "Column",
+          {
+            height: 17,
+            padding: [0, 5],
+            center: true,
+            radius: 4,
+            background: K.hover,
+            ...(canSwitchSlot
+              ? {
+                  hover: { background: K.press },
+                  pressed: { background: K.press },
+                  cursor: "pointer",
+                  onClick: () => cycleIdlePaneSlot(pane),
+                }
+              : {}),
+            shrink: 0,
+            tooltip: canSwitchSlot
+              ? "Running on #" +
+                pane.accountSlot +
+                " · Click to switch to #" +
+                targetNextSlot +
+                " (" +
+                defaultCmdForSlot(targetNextSlot) +
+                ")"
+              : "Running on Slot #" + pane.accountSlot,
+          },
+          TX("#" + pane.accountSlot, {
+            fontSize: 10,
+            fontWeight: 600,
+            textColor: K.muted,
+            fontFeatures: "tnum",
+            singleLine: true,
+          })
+        )
+      : null;
+
+  const actionPill = pane.busy
+    ? h(
+        "Column",
+        {
+          width: 66,
+          height: 22,
+          center: true,
+          radius: 5,
+          background: K.hover,
+          hover: { background: K.press },
+          pressed: { background: K.press },
+          cursor: reloadingBlock ? "default" : "pointer",
+          shrink: 0,
+          tooltip: isConfirming
+            ? "Click again within 3s to force restart"
+            : "Agent is working — click twice to force restart",
+          label: isConfirming
+            ? "Force restart " + pane.displayProject
+            : "Working " + pane.displayProject,
+          onClick: () => handleBusyPaneClick(pane),
+        },
+        TX(reloadingBlock === pane.blockId ? "Wait…" : isConfirming ? "Force?" : "Working", {
+          fontSize: 11,
+          fontWeight: isConfirming ? 600 : 500,
+          textColor: isConfirming ? "danger" : "warning",
+          singleLine: true,
+        })
+      )
+    : h(
+        "Column",
+        {
+          width: 66,
+          height: 22,
+          center: true,
+          radius: 5,
+          background: K.hover,
+          hover: { background: K.press },
+          pressed: { background: K.press },
+          cursor: reloadingBlock ? "default" : "pointer",
+          shrink: 0,
+          tooltip: "Restart pane on #" + effectiveSlot + " via " + resumeCmd,
+          label: "Restart " + pane.displayProject,
+          onClick: () => reloadSinglePane(pane, false, 0),
+        },
+        TX(isReloadingThis ? "Wait…" : "Restart", {
+          fontSize: 11,
+          fontWeight: 500,
+          textColor: isReloadingThis ? K.muted : "text",
+          singleLine: true,
+        })
+      );
+
+  return h(
+    "Row",
+    { key: "pane-" + (pane.blockId || idx), alignItems: "center", gap: 7, padding: [1, 0], fillWidth: true },
+    h(
+      "Row",
+      { alignItems: "center", gap: 7, grow: 1, shrink: 1, minWidth: 0, tooltip: rowTipParts.join(" · ") },
+      h("Box", {
+        width: 6,
+        height: 6,
+        radius: 3,
+        background: pane.busy ? "warning" : "success",
+        shrink: 0,
+      }),
+      TX(pane.displayProject, {
+        fontSize: 12,
+        fontWeight: 500,
+        textColor: "text",
+        singleLine: true,
+        shrink: 1,
+        minWidth: 0,
+      }),
+      slotBadge
+    ),
+    actionPill
+  );
+}
+
+function TerminalsSection() {
+  const rawPanes = (data && data.rexPanes) || [];
+  const panes = disambiguatePanes(rawPanes);
+  const idleCount = panes.filter(p => !p.busy).length;
+
+  return h(
+    "Column",
+    { gap: 6, fillWidth: true },
+    h(
+      "Row",
+      { alignItems: "center", gap: 6, fillWidth: true },
+      TX("Terminals", { fontSize: 11, fontWeight: 600, textColor: K.muted, singleLine: true }),
+      TX(String(panes.length), {
+        fontSize: 10,
+        fontWeight: 600,
+        textColor: K.muted,
+        background: K.hover,
+        radius: 4,
+        padding: [1, 5],
+        fontFeatures: "tnum",
+        singleLine: true,
+      }),
+      h("Spacer"),
+      idleCount >= 2
+        ? h(
+            "Row",
+            {
+              alignItems: "center",
+              padding: [1, 0],
+              cursor: reloadingBlock ? "default" : "pointer",
+              hover: { opacity: 0.75 },
+              pressed: { opacity: 0.55 },
+              tooltip: "Restart all " + idleCount + " idle panes on their assigned slots",
+              label: "Restart idle panes",
+              onClick: reloadAllIdle,
+            },
+            TX(
+              reloadingBlock === "__idle__" ? "Restarting…" : "Restart idle (" + idleCount + ")",
+              { fontSize: 11, fontWeight: 500, textColor: K.muted, fontFeatures: "tnum", singleLine: true }
+            )
+          )
+        : null
+    ),
+    panes.length === 0
+      ? h(
+          "Row",
+          {
+            alignItems: "center",
+            gap: 6,
+            padding: [5, 8],
+            radius: 6,
+            background: K.hover,
+            hover: { background: K.press },
+            cursor: "pointer",
+            fillWidth: true,
+            tooltip: 'Copy "agy2" to launch Slot #2 in terminal',
+            label: "Copy launcher command",
+            onClick: () => copyCommand("agy2", "Copied: agy2 (Slot #2)"),
+          },
+          Icon("terminal", 12, K.muted),
+          TX("Launch `agy` (#1), `agy2` (#2), `agy3` (#3)…", {
+            fontSize: 11,
+            textColor: K.muted,
+            singleLine: true,
+          }),
+          h("Spacer"),
+          Icon("copy", 12, K.muted)
+        )
+      : h("Column", { gap: 3, fillWidth: true }, panes.map((pane, idx) => TerminalPaneRow(pane, idx)))
+  );
+}
+
+function EmptyState() {
+  return h(
+    "Column",
+    { grow: 1, center: true, gap: 10, padding: [20, 20], fillWidth: true },
+    Icon("userPlus", 22, "accent"),
+    TX("No Antigravity accounts saved", { fontSize: 13, fontWeight: 600, textAlign: "center" }),
+    TX('Sign in with "agy" or run "agy-acc add" in terminal, then refresh.', {
+      fontSize: 12,
+      textColor: K.muted,
+      textAlign: "center",
+      lineHeight: 1.35,
+    }),
+    h(
+      "Row",
+      { gap: 8, margin: [4, 0, 0, 0] },
+      h("Button", {
+        text: "Copy `agy-acc add`",
+        tooltip: 'Copy "agy-acc add"',
+        onClick: () => copyCommand("agy-acc add"),
+      }),
+      h("PrimaryButton", { text: "Refresh", onClick: launchRefresh })
+    )
+  );
+}
+
+function Problem(title, detail) {
+  return h(
+    "Column",
+    { grow: 1, center: true, gap: 8, padding: [20, 20], fillWidth: true },
+    Icon("alert", 20, "danger"),
+    TX(title, { fontSize: 13, fontWeight: 600, textAlign: "center" }),
+    TX(detail, { fontSize: 12, textColor: K.muted, textAlign: "center", lineHeight: 1.35 }),
+    h(
+      "Row",
+      { margin: [4, 0, 0, 0], gap: 8 },
+      h("Button", {
+        text: "Copy start cmd",
+        tooltip: 'Copy "agy-acc service install"',
+        onClick: () => copyCommand("agy-acc service install"),
+      }),
+      h("PrimaryButton", { text: "Try again", onClick: launchRefresh })
+    )
+  );
+}
+
+function Skeleton() {
+  return h(
+    "Column",
+    { gap: 12, padding: [12, 16, 14, 16], fillWidth: true },
+    [0, 1].map(i =>
+      h(
+        "Column",
+        { key: "sk-acc-" + i, gap: 10, fillWidth: true },
+        i > 0 ? Hairline() : null,
+        h("Row", { alignItems: "center", fillWidth: true }, bone(150, 14), h("Spacer"), bone(52, 20, { radius: 5 })),
+        h("Row", { gap: 18, fillWidth: true }, bone(154, 54, { radius: 5 }), bone(154, 54, { radius: 5 }))
+      )
+    )
+  );
+}
+
+function Body() {
+  if (!data) {
+    return error ? Problem("Helper unreachable", error) : Skeleton();
+  }
+  if (!data.accounts.length) {
+    return EmptyState();
+  }
+
+  const total = data.accounts.length;
+  const accountNodes = [];
+  data.accounts.forEach((acc, idx) => {
+    if (idx > 0) {
+      accountNodes.push(
+        h("Box", { key: "acc-div-" + acc.id, height: 1, fillWidth: true, background: K.track, shrink: 0 })
+      );
+    }
+    accountNodes.push(AccountBlock(acc, total));
+  });
+
+  const showTerm = shouldShowTerminals();
+
+  return h(
+    "Column",
+    { gap: 12, padding: [12, 16, 14, 16], fillWidth: true },
+    error
+      ? h(
+          "Row",
+          { gap: 8, padding: [7, 9], radius: 7, background: K.hover, alignItems: "center", fillWidth: true },
+          Icon("alert", 13, "danger"),
+          TX(error, { fontSize: 11, grow: 1, shrink: 1, minWidth: 0, lineHeight: 1.3 })
+        )
+      : null,
+    ...accountNodes,
+    showTerm ? Hairline() : null,
+    showTerm ? TerminalsSection() : null
+  );
+}
+
+function accountBlockHeight(acc) {
+  const cols = normalizeAccountMatrix(acc);
+  const maxBuckets = Math.max(2, ...cols.map(c => c.buckets.length));
+  const colH = 14 + 6 + maxBuckets * 23 + Math.max(0, maxBuckets - 1) * 7;
+  const authH = acc.authError ? 38 : 0;
+  return 22 + 9 + authH + colH;
+}
+
+function panelHeight() {
+  if (!data) return error ? 240 : 300;
+  if (!data.accounts.length) return 240;
+
+  const headerH = 44;
+  const topDividerH = 1;
+  const bodyPadH = 26;
+  const errH = error ? 42 : 0;
+
+  let accountsH = 0;
+  data.accounts.forEach((acc, idx) => {
+    if (idx > 0) accountsH += 25;
+    accountsH += accountBlockHeight(acc);
+  });
+
+  let terminalsTotalH = 0;
+  if (shouldShowTerminals()) {
+    const panesCount = (data.rexPanes || []).length;
+    terminalsTotalH = 25 + 22 + (panesCount === 0 ? 28 : panesCount * 24 + Math.max(0, panesCount - 1) * 3);
+  }
+
+  return clamp(headerH + topDividerH + bodyPadH + errH + accountsH + terminalsTotalH + 2, 220, 640);
+}
+
+function panelTree() {
+  const hasAccounts = Boolean(data && data.accounts.length > 0);
+  const shortcuts = { "CmdOrCtrl+R": launchRefresh };
+  if (hasAccounts) {
+    for (const acc of data.accounts) {
+      if (acc.slot >= 1 && acc.slot <= 9) {
+        const cmd = acc.command || defaultCmdForSlot(acc.slot);
+        shortcuts["CmdOrCtrl+" + acc.slot] = () =>
+          copyCommand(cmd, "Copied: " + cmd + " (Slot #" + acc.slot + ")");
+      }
+    }
+  }
+
+  return h(
+    "Column",
+    {
+      preferredWidth: W,
+      preferredHeight: panelHeight(),
+      fill: true,
+      minHeight: 0,
+      safeArea: true,
+      fontSize: 13,
+      textColor: "text",
+      shortcuts,
+    },
+    Header(),
+    hasAccounts ? h("Box", { padding: [0, 16], fillWidth: true, shrink: 0 }, Hairline()) : null,
+    h("Scroll", { grow: 1, minHeight: 0, fillWidth: true }, Body())
+  );
+}
+
+function trayTree() {
+  const currentTitle = data ? computeTrayTitle() : "";
+  if (currentTitle) lastTrayTitle = currentTitle;
+
+  const anyAuthErr = data && data.accounts ? (data.accounts.find(a => a.authError) || {}).authError : "";
+  const trayErr = error || anyAuthErr || "";
+  const tooltip =
+    data && data.accounts.length
+      ? data.accounts
+          .map(
+            a =>
+              "● #" +
+              a.slot +
+              " " +
+              (a.email || a.label) +
+              (a.tier ? " [" + a.tier + "]" : "") +
+              " (" +
+              accountSummaryInline(a) +
+              ")"
+          )
+          .join("  |  ")
+      : "Antigravity Account Monitor";
+
+  const menu = [];
+  if (data && data.accounts.length) {
+    for (const acc of data.accounts) {
+      const cmd = acc.command || defaultCmdForSlot(acc.slot);
+      menu.push({
+        label:
+          "#" +
+          acc.slot +
+          " " +
+          (acc.email || acc.label) +
+          " [" +
+          cmd +
+          "] — " +
+          accountSummaryInline(acc),
+        ...(acc.slot >= 1 && acc.slot <= 9 ? { shortcut: "CmdOrCtrl+" + acc.slot } : {}),
+        onClick: () => copyCommand(cmd, "Copied: " + cmd + " (Slot #" + acc.slot + ")"),
+      });
+    }
+    menu.push({ separator: true });
+    if (shouldShowTerminals()) {
+      const panes = data.rexPanes || [];
+      const idleCount = panes.filter(p => !p.busy).length;
+      if (panes.length > 0) {
+        menu.push({
+          label: "Restart Idle Rex Panes (" + idleCount + ")",
+          onClick: reloadAllIdle,
+        });
+      }
+    }
+  }
+  menu.push({
+    label: "Refresh Usage",
+    shortcut: "CmdOrCtrl+R",
+    onClick: launchRefresh,
+  });
+
+  return {
+    icon: "data:image/svg+xml," + encodeURIComponent(BRAND),
+    iconTemplate: true,
+    title: currentTitle || lastTrayTitle || (loading ? "" : "AGY"),
+    ...(trayErr ? { error: trayErr } : {}),
+    tooltip,
+    menu,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Native System Widgets (small / medium / large)
+// ---------------------------------------------------------------------------
+
+function widgetHeading(family) {
+  const count = data && data.accounts ? data.accounts.length : 0;
+  return h(
+    "Row",
+    { gap: 6, alignItems: "center" },
+    h("Icon", { svg: BRAND, size: 14 }),
+    TX("Antigravity", { fontSize: 13, fontWeight: 600, maxLines: 1 }),
+    h("Spacer"),
+    family !== "small" && count > 0 ? h("Badge", { text: count + (count === 1 ? " slot" : " slots") }) : null
+  );
+}
+
+function widgetRing(rem, size) {
+  const v = clamp(Number(rem) || 0, 0, 100);
+  return h("Chart", {
+    type: "pie",
+    width: size,
+    height: size,
+    innerRadius: 0.74,
+    data: [
+      { value: Math.max(v, 0.001), color: widgetRemColor(v) },
+      { value: Math.max(100 - v, 0.001), color: "#8080803d" },
+    ],
+  });
+}
+
+function widgetBar(label, rem) {
+  const v = clamp(Number(rem) || 0, 0, 100);
+  return h(
+    "Column",
+    { gap: 3 },
+    h(
+      "Row",
+      { gap: 6, alignItems: "center" },
+      TX(label, { fontSize: 11, color: "secondary", maxLines: 1 }),
+      h("Spacer"),
+      TX(pctShort(v), { fontSize: 11, fontWeight: 600, color: v <= 30 ? widgetRemColor(v) : "primary", maxLines: 1 })
+    ),
+    h("Progress", { value: v / 100, color: widgetRemColor(v) })
+  );
+}
+
+function widgetAccountSummary(acc, detailed) {
+  const gMin = accountGroupMin(acc, "Gemini");
+  const cMin = accountGroupMin(acc, "Claude & GPT");
+  const shortEmail = (acc.email || acc.label || "Slot #" + acc.slot).split("@")[0];
+  return h(
+    "Column",
+    { gap: 5 },
+    h(
+      "Row",
+      { gap: 4, alignItems: "center" },
+      TX("#" + acc.slot + " " + shortEmail, { fontSize: 11, fontWeight: 600, maxLines: 1 }),
+      h("Spacer"),
+      detailed && acc.tier ? h("Badge", { text: acc.tier }) : null
+    ),
+    gMin !== null ? widgetBar("Gemini", gMin) : null,
+    cMin !== null ? widgetBar("Claude & GPT", cMin) : null
+  );
+}
+
+function widgetSummary(family) {
+  const head = widgetHeading(family);
+  if (!data || !data.accounts.length) {
+    return h(
+      "Column",
+      { gap: 0 },
+      head,
+      h("Spacer"),
+      TX(error ? "Helper unreachable" : data ? "No accounts saved" : "Loading quotas…", {
+        fontSize: 12,
+        color: "secondary",
+        textAlign: "center",
+      }),
+      h("Spacer")
+    );
+  }
+
+  if (family === "small") {
+    let focus = null;
+    for (const acc of data.accounts) {
+      const b = accountLowestBucket(acc);
+      if (b && (!focus || b.remainingPercent < focus.remainingPercent)) focus = b;
+    }
+    const rem = focus ? focus.remainingPercent : 100;
+    const sub = focus ? "#" + focus.slot + " " + focus.groupTitle : "Slot #1";
+    const resetStr = focus ? formatWidgetReset(focus.resetAt) : "";
+    return h(
+      "Column",
+      { gap: 6 },
+      head,
+      h("Spacer"),
+      h(
+        "Row",
+        { gap: 10, alignItems: "center" },
+        widgetRing(rem, 48),
+        h(
+          "Column",
+          { gap: 1 },
+          TX(pctShort(rem), { fontSize: 21, fontWeight: 700, color: rem <= 30 ? widgetRemColor(rem) : "primary", maxLines: 1 }),
+          TX(sub, { fontSize: 11, color: "secondary", maxLines: 1 })
+        )
+      ),
+      resetStr ? TX(resetStr, { fontSize: 10.5, color: "secondary", maxLines: 1 }) : null
+    );
+  }
+
+  if (family === "medium") {
+    const shown = data.accounts.slice(0, 2);
+    return h(
+      "Column",
+      { gap: 8 },
+      head,
+      h("Spacer"),
+      h("Grid", { columns: shown.length, gap: 14, alignItems: "start" }, shown.map(a => widgetAccountSummary(a, false))),
+      h("Spacer")
+    );
+  }
+
+  // Large widget: show up to 3 accounts stacked with tier badges and dividers
+  const shown = data.accounts.slice(0, 3);
+  const rows = [];
+  shown.forEach((acc, idx) => {
+    if (idx > 0) rows.push(h("Divider"));
+    rows.push(widgetAccountSummary(acc, true));
+  });
+  return h("Column", { gap: 8 }, head, h("Divider"), ...rows);
+}
+
+// ---------------------------------------------------------------------------
+// Worker Lifecycle
+// ---------------------------------------------------------------------------
+
+export default {
+  async scheduled(env) {
+    applyEnvInputs(env);
+    const manual = Boolean(env && env.reason === "manual");
+    await refresh(manual);
+  },
+
+  render(env) {
+    applyEnvInputs(env);
+    return {
+      tray: trayTree(),
+      panel: panelTree(),
+      widget: {
+        small: widgetSummary("small"),
+        medium: widgetSummary("medium"),
+        large: widgetSummary("large"),
+      },
+    };
+  },
+
+  event(name, payload, env) {
+    applyEnvInputs(env);
+    if (name !== "lifecycle" || !payload) return;
+    if (payload.type === "start") {
+      workerActive = true;
+      connectWS();
+      if (!data && !inflight) void refresh(false);
+    } else if (payload.type === "stop") {
+      workerActive = false;
+      closeWS();
+      clearConfirmForce();
+    } else if (payload.type === "expand") {
+      if (!inflight && Date.now() - loadedAt > 30000) {
+        void refresh(false);
+      }
+    }
+  },
+};
+  ]]></script>
+</bar>
