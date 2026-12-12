@@ -1,7 +1,7 @@
 <bar protocol-version="0"
      widget="true"
      category="ai"
-     version="1.0.0"
+     version="1.1.1"
      icon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTExLjUgMi4yQzExLjk1IDcuMDUgMTYuNDUgMTEuNTUgMjEuMyAxMkMxNi40NSAxMi40NSAxMS45NSAxNi45NSAxMS41IDIxLjhDMTEuMDUgMTYuOTUgNi41NSAxMi40NSAxLjcgMTJDNi41NSAxMS41NSAxMS4wNSA3LjA1IDExLjUgMi4yWiIgZmlsbD0iY3VycmVudENvbG9yIi8+CjxjaXJjbGUgY3g9IjE5LjIiIGN5PSI0LjgiIHI9IjEuOCIgZmlsbD0iY3VycmVudENvbG9yIi8+Cjwvc3ZnPg=="
      description="Monitor multiple concurrent Antigravity CLI accounts (Gemini &amp; Claude/GPT quotas, pace markers, reset timers) with one-click launchers and native widgets."
      license="MIT"
@@ -968,9 +968,6 @@ function Header() {
           fontSize: 10.5,
           fontWeight: 500,
           textColor: K.muted,
-          background: K.hover,
-          radius: 4,
-          padding: [1, 6],
           fontFeatures: "tnum",
           singleLine: true,
         })
@@ -980,36 +977,46 @@ function Header() {
   );
 }
 
-function TierPill(tier) {
-  if (!tier) return null;
-  const isUltra = tier.toLowerCase() === "ultra";
-  return TX(tier, {
-    fontSize: 9.5,
-    fontWeight: 600,
-    textColor: isUltra ? "accentText" : K.muted,
-    background: isUltra ? "accent" : K.hover,
-    radius: 4,
-    padding: [1, 5],
-    singleLine: true,
-    shrink: 0,
-  });
+function LowestQuota(bucket) {
+  const rem = bucket.remainingPercent;
+  const reset = bucket.resetAt > Date.now() ? formatCompactReset(bucket) : "";
+  const source = "#" + bucket.slot + " · " + bucket.groupTitle + " · " + formatBucketLabel(bucket);
+  return h(
+    "Row",
+    { gap: 12, padding: [0, 16, 12, 16], alignItems: "center", fillWidth: true, shrink: 0 },
+    h(
+      "Column",
+      { gap: 2, shrink: 0 },
+      TX(pctOneDecimalOrInt(rem), {
+        fontSize: 23,
+        fontWeight: 600,
+        fontFeatures: "tnum",
+        textColor: pctTextColor(rem, false),
+        contentTransition: { numeric: true },
+      }),
+      TX("Lowest remaining", { fontSize: 11, textColor: K.muted })
+    ),
+    h(
+      "Column",
+      { gap: 3, alignItems: "end", grow: 1, shrink: 1, minWidth: 0 },
+      reset ? TX("Resets in " + reset, {
+        fontSize: 13, fontWeight: 600, fontFeatures: "tnum", singleLine: true,
+        tooltip: new Date(bucket.resetAt).toLocaleString(),
+      }) : null,
+      TX(source, { fontSize: 11, textColor: K.muted, singleLine: true, tooltip: source })
+    )
+  );
 }
 
-function MiniBucketBar(bucket, keyPrefix) {
+function MiniBucketBar(bucket, keyPrefix, showLabel) {
   const label = formatBucketLabel(bucket);
 
   if (bucket.missing) {
     return h(
       "Column",
       { key: keyPrefix, gap: 4, fillWidth: true, tooltip: label + " · Pending initial fetch" },
-      h(
-        "Row",
-        { alignItems: "center", fillWidth: true, gap: 4 },
-        TX(label, { fontSize: 11, textColor: K.muted, singleLine: true }),
-        h("Spacer"),
-        TX("—", { fontSize: 11, fontWeight: 500, textColor: K.muted, fontFeatures: "tnum", singleLine: true })
-      ),
-      h("Box", { height: 5, radius: 2.5, background: K.track, fillWidth: true })
+      TX("—", { fontSize: 12, height: 15, textColor: K.muted, singleLine: true }),
+      h("Box", { height: 4, radius: 2, background: K.track, fillWidth: true })
     );
   }
 
@@ -1035,38 +1042,38 @@ function MiniBucketBar(bucket, keyPrefix) {
   return h(
     "Column",
     { key: keyPrefix, gap: 4, fillWidth: true, tooltip: tip },
+    showLabel ? TX(label, { fontSize: 11, textColor: K.muted, singleLine: true }) : null,
     h(
       "Row",
-      { alignItems: "center", fillWidth: true, gap: 5 },
-      TX(label, { fontSize: 11, textColor: K.muted, singleLine: true }),
-      h("Spacer"),
-      resetText
-        ? TX(resetText, {
-            fontSize: 10.5,
-            textColor: K.muted,
-            fontFeatures: "tnum",
-            singleLine: true,
-          })
-        : null,
+      { height: 15, alignItems: "center", fillWidth: true, gap: 5 },
       TX(pctOneDecimalOrInt(rem), {
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 600,
         fontFeatures: "tnum",
         textColor: pctTextColor(rem, bucket.disabled),
         contentTransition: { numeric: true },
         singleLine: true,
-      })
+      }),
+      h("Spacer"),
+      resetText
+        ? TX(resetText, {
+            fontSize: 11,
+            textColor: K.muted,
+            fontFeatures: "tnum",
+            singleLine: true,
+          })
+        : null
     ),
     h(
       "Box",
-      { height: 5, radius: 2.5, background: K.track, fillWidth: true },
+      { height: 4, radius: 2, background: K.track, fillWidth: true },
       fillPct > 0
         ? h("Box", {
             absolute: true,
             top: 0,
             left: 0,
-            height: 5,
-            radius: 2.5,
+            height: 4,
+            radius: 2,
             widthPercent: fillPct,
             background: barColor,
           })
@@ -1074,7 +1081,7 @@ function MiniBucketBar(bucket, keyPrefix) {
       pacePct !== null
         ? h("Box", {
             absolute: true,
-            top: -1.5,
+            top: -2,
             leftPercent: pacePct,
             width: 1.5,
             height: 8,
@@ -1092,7 +1099,7 @@ function MiniGroupColumn(col, keyPrefix) {
     "Column",
     {
       key: keyPrefix,
-      width: 154,
+      basis: 0,
       grow: 1,
       shrink: 1,
       minWidth: 0,
@@ -1103,13 +1110,13 @@ function MiniGroupColumn(col, keyPrefix) {
       fontSize: 11,
       fontWeight: 600,
       textColor: "text",
-      opacity: 0.84,
+      height: 14,
       singleLine: true,
     }),
     h(
       "Column",
       { gap: 7, fillWidth: true },
-      col.buckets.map((b, idx) => MiniBucketBar(b, keyPrefix + "-b-" + (b.bucketId || idx)))
+      col.buckets.map((b, idx) => MiniBucketBar(b, keyPrefix + "-b-" + (b.bucketId || idx), idx >= 2))
     )
   );
 }
@@ -1237,7 +1244,7 @@ function AccountBlock(acc, totalAccounts) {
           shrink: 1,
           minWidth: 0,
         }),
-        TierPill(acc.tier)
+        acc.tier ? TX(acc.tier, { fontSize: 11, textColor: K.muted, singleLine: true, shrink: 0 }) : null
       ),
       rightAction
     ),
@@ -1265,7 +1272,14 @@ function AccountBlock(acc, totalAccounts) {
       : null,
     h(
       "Row",
-      { gap: 18, alignItems: "start", fillWidth: true },
+      { gap: 14, alignItems: "start", fillWidth: true },
+      h(
+        "Column",
+        { width: 40, gap: 15, padding: [20, 0, 0, 0], shrink: 0 },
+        columns[0].buckets.slice(0, 2).map(b =>
+          TX(formatBucketLabel(b), { height: 15, fontSize: 11, textColor: K.muted, singleLine: true })
+        )
+      ),
       columns.map(col => MiniGroupColumn(col, "col-" + acc.id + "-" + col.id))
     )
   );
@@ -1579,16 +1593,16 @@ function Body() {
 function accountBlockHeight(acc) {
   const cols = normalizeAccountMatrix(acc);
   const maxBuckets = Math.max(2, ...cols.map(c => c.buckets.length));
-  const colH = 14 + 6 + maxBuckets * 23 + Math.max(0, maxBuckets - 1) * 7;
+  const colH = 14 + 6 + maxBuckets * 23 + (maxBuckets - 1) * 7 + (maxBuckets - 2) * 18;
   const authH = acc.authError ? 38 : 0;
   return 22 + 9 + authH + colH;
 }
 
-function panelHeight() {
+function panelHeight(lowest) {
   if (!data) return error ? 240 : 300;
   if (!data.accounts.length) return 240;
 
-  const headerH = 44;
+  const headerH = 44 + (lowest ? 56 : 0);
   const topDividerH = 1;
   const bodyPadH = 26;
   const errH = error ? 42 : 0;
@@ -1611,8 +1625,11 @@ function panelHeight() {
 function panelTree() {
   const hasAccounts = Boolean(data && data.accounts.length > 0);
   const shortcuts = { "CmdOrCtrl+R": launchRefresh };
+  let lowest = null;
   if (hasAccounts) {
     for (const acc of data.accounts) {
+      const bucket = accountLowestBucket(acc);
+      if (bucket && (!lowest || bucket.remainingPercent < lowest.remainingPercent)) lowest = bucket;
       if (acc.slot >= 1 && acc.slot <= 9) {
         const cmd = acc.command || defaultCmdForSlot(acc.slot);
         shortcuts["CmdOrCtrl+" + acc.slot] = () =>
@@ -1625,7 +1642,7 @@ function panelTree() {
     "Column",
     {
       preferredWidth: W,
-      preferredHeight: panelHeight(),
+      preferredHeight: panelHeight(lowest),
       fill: true,
       minHeight: 0,
       safeArea: true,
@@ -1634,6 +1651,7 @@ function panelTree() {
       shortcuts,
     },
     Header(),
+    lowest ? LowestQuota(lowest) : null,
     hasAccounts ? h("Box", { padding: [0, 16], fillWidth: true, shrink: 0 }, Hairline()) : null,
     h("Scroll", { grow: 1, minHeight: 0, fillWidth: true }, Body())
   );
