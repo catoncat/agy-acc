@@ -106,6 +106,7 @@ The companion dashboard lives at [`dashboards/antigravity.bar`](dashboards/antig
 ### Configurable Dashboard Inputs
 
 - **Helper URL** (`helperUrl`): Defaults to `http://127.0.0.1:18991`.
+- **Quota alerts** (`quotaAlerts`): Off by default. Notify when a slot’s lowest available quota drops to 10% or less or recovers above 10%. Notifications omit account emails.
 - **Menu Bar Display** (`trayMode`):
   - `multi` — Compact multi-slot view (`#1 100% · #2 84% · #3 100%`)
   - `lowest` — Show only the tightest remaining quota bucket

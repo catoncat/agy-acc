@@ -1,7 +1,7 @@
 <bar protocol-version="0"
      widget="true"
      category="ai"
-     version="1.0.0"
+     version="1.1.0"
      icon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTExLjUgMi4yQzExLjk1IDcuMDUgMTYuNDUgMTEuNTUgMjEuMyAxMkMxNi40NSAxMi40NSAxMS45NSAxNi45NSAxMS41IDIxLjhDMTEuMDUgMTYuOTUgNi41NSAxMi40NSAxLjcgMTJDNi41NSAxMS41NSAxMS4wNSA3LjA1IDExLjUgMi4yWiIgZmlsbD0iY3VycmVudENvbG9yIi8+CjxjaXJjbGUgY3g9IjE5LjIiIGN5PSI0LjgiIHI9IjEuOCIgZmlsbD0iY3VycmVudENvbG9yIi8+Cjwvc3ZnPg=="
      description="Monitor multiple concurrent Antigravity CLI accounts (Gemini &amp; Claude/GPT quotas, pace markers, reset timers) with one-click launchers and native widgets."
      license="MIT"
@@ -74,6 +74,12 @@
         <locale lang="ja" label="非表示" />
       </option>
     </input>
+    <input name="quotaAlerts" type="bool" label="Quota alerts" default="false"
+           help="Notify when a slot falls to 10% or less, and when it recovers.">
+      <locale lang="zh-Hans" label="额度提醒" help="账号最低可用额度降至 10% 或以下，以及恢复时通知。" />
+      <locale lang="zh-Hant" label="額度提醒" help="帳號最低可用額度降至 10% 或以下，以及恢復時通知。" />
+      <locale lang="ja" label="残量通知" help="残量が 10% 以下になった時と回復時に通知します。" />
+    </input>
   </inputs>
 
   <docs><![CDATA[Connects to the local agy-acc helper daemon on 127.0.0.1:18991 (zero proxy, direct official Antigravity CLI OAuth).
@@ -144,16 +150,19 @@ const Hairline = () => h("Box", { height: 1, fillWidth: true, background: K.trac
 // Config & Formatting Helpers
 // ---------------------------------------------------------------------------
 
+let quotaAlerts = false;
 let helperOrigin = DEFAULT_HELPER_URL;
 let trayMode = "multi";
 let showTerminalsPref = "auto";
 
 function applyEnvInputs(env) {
   const inputs = (env && env.inputs) || {};
+  if (env?.inputs) quotaAlerts = inputs.quotaAlerts === true;
   const rawUrl = typeof inputs.helperUrl === "string" ? inputs.helperUrl.trim() : "";
   const nextOrigin = (rawUrl || DEFAULT_HELPER_URL).replace(/\/+$/, "");
   if (nextOrigin !== helperOrigin) {
     helperOrigin = nextOrigin;
+    data = null;
     if (workerActive) {
       closeWS();
       connectWS();
@@ -466,20 +475,21 @@ function normalizeStatus(raw) {
     const groups = rawGroups.map((g, gIdx) => {
       const rawBuckets = Array.isArray(g && g.buckets) ? g.buckets : [];
       const buckets = rawBuckets.map((b, bIdx) => {
-        let rem = 0;
-        if (Number.isFinite(Number(b && b.remainingPercent))) {
+        let rem = null;
+        if (b?.remainingPercent != null && Number.isFinite(Number(b.remainingPercent))) {
           rem = clamp(Number(b.remainingPercent), 0, 100);
-        } else if (Number.isFinite(Number(b && b.remainingFraction))) {
+        } else if (b?.remainingFraction != null && Number.isFinite(Number(b.remainingFraction))) {
           rem = clamp(Math.round(Number(b.remainingFraction) * 10000) / 100, 0, 100);
-        } else if (Number.isFinite(Number(b && b.remaining_fraction))) {
+        } else if (b?.remaining_fraction != null && Number.isFinite(Number(b.remaining_fraction))) {
           rem = clamp(Math.round(Number(b.remaining_fraction) * 10000) / 100, 0, 100);
         }
         return {
           bucketId: String((b && (b.bucketId || b.bucket_id)) || "b" + bIdx),
           displayName: String((b && (b.displayName || b.display_name)) || "Limit Remaining"),
           window: String((b && b.window) || ""),
-          remainingPercent: rem,
-          usedPercent: clamp(Math.round((100 - rem) * 100) / 100, 0, 100),
+          missing: rem === null || Boolean(b?.missing),
+          remainingPercent: rem ?? 0,
+          usedPercent: rem === null ? 0 : clamp(Math.round((100 - rem) * 100) / 100, 0, 100),
           resetAt: parseResetMs(
             b && (b.resetAt !== undefined ? b.resetAt : b.resetTime || b.reset_time)
           ),
@@ -626,6 +636,21 @@ function accountSummaryInline(acc) {
 
 function applyPayload(raw) {
   const next = normalizeStatus(raw);
+  if (quotaAlerts && data) {
+    for (const account of next.accounts) {
+      const previous = data.accounts.find(a => a.id === account.id);
+      if (!previous || previous.email !== account.email || previous.authError || account.authError) continue;
+      const before = accountLowestBucket(previous);
+      const after = accountLowestBucket(account);
+      if (!before || !after) continue;
+      const low = after.remainingPercent <= 10;
+      if (low === (before.remainingPercent <= 10)) continue;
+      try {
+        $metrix.notify("Antigravity · #" + account.slot,
+          (low ? "Low quota: " : "Quota recovered: ") + after.groupTitle + " · " + after.remainingPercent + "% left");
+      } catch {}
+    }
+  }
   data = next;
   if (confirmForceBlock && !next.rexPanes.some(p => p.blockId === confirmForceBlock && p.busy)) {
     clearConfirmForce();
